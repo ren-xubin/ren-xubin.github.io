@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -20,7 +21,7 @@ def chain_get(url):
     with urlopen(Request(url, headers={"User-Agent": "HKUDS-traffic-proof/1"}), timeout=12) as response:
         return response.read(1024).decode().strip()
 
-def verify_receipt(snapshot, proof):
+def read_receipt(snapshot, proof):
     with proof.open("rb") as stream:
         ctx = StreamDeserializationContext(stream)
         receipt = DetachedTimestampFile.deserialize(ctx)
@@ -31,7 +32,10 @@ def verify_receipt(snapshot, proof):
     attestations = list(receipt.timestamp.all_attestations())
     if not any(isinstance(a, (PendingAttestation, BitcoinBlockHeaderAttestation)) for _, a in attestations):
         raise ValueError("Receipt has no calendar or Bitcoin attestation")
-    for message, att in attestations:
+    return attestations
+
+def verify_receipt(snapshot, proof):
+    for message, att in read_receipt(snapshot, proof):
         if not isinstance(att, BitcoinBlockHeaderAttestation):
             continue
         hashes = [chain_get(base+"/block-height/"+str(att.height)) for base in EXPLORERS]
@@ -95,10 +99,20 @@ def publish(source, out):
             editions.append(old_entry)
             continue
         try:
-            if not proof.exists():
-                subprocess.run(["ots","--no-cache","stamp","-m","1","--timeout","15",str(dest)],check=True,timeout=90)
-            if proof.exists():
-                subprocess.run(["ots","--no-cache","upgrade",str(proof)],check=False,timeout=100)
+            with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+                staging = Path(tmp)/"snapshot.json"
+                staged_proof = staging.with_suffix(".json.ots")
+                shutil.copyfile(dest, staging)
+                if proof.exists():
+                    read_receipt(dest, proof)
+                    shutil.copyfile(proof, staged_proof)
+                else:
+                    subprocess.run(["ots","--no-cache","stamp","-m","1","--timeout","15",str(staging)],check=True,timeout=90)
+                    read_receipt(staging, staged_proof)
+                    shutil.copyfile(staged_proof, proof)
+                subprocess.run(["ots","--no-cache","upgrade",str(staged_proof)],check=False,timeout=100)
+                read_receipt(staging, staged_proof)
+                staged_proof.replace(proof)
             entry.update(verify_receipt(dest,proof))
         except Exception as exc:
             print(f"Proof retry needed for {rel}: {exc}",file=sys.stderr)
@@ -110,7 +124,7 @@ def publish(source, out):
     if set(old)-{e["file"] for e in editions}:
         raise ValueError("Missing previously published edition")
     old_index.write_text(json.dumps({"schema":1,"editions":editions},indent=2)+"\n")
-    return bool(errors)
+    return 2 if errors else 0
 
 if __name__ == "__main__":
     if sys.argv[1]=="verify":

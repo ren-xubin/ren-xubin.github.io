@@ -36,8 +36,10 @@ jobs:
         run: node .github/traffic/js/check-files.mjs source-data published
       - id: receipts
         name: Request or upgrade Bitcoin receipts
-        continue-on-error: true
-        run: python .github/traffic/proofs.py source-data published
+        run: |
+          result=0
+          python .github/traffic/proofs.py source-data published || result=$?
+          if [ "$result" = 2 ]; then echo "retry=true" >> "$GITHUB_OUTPUT"; else exit "$result"; fi
       - name: Publish independently downloadable evidence
         run: |
           cd published
@@ -48,5 +50,5 @@ jobs:
             git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Publish updated clone evidence'
             git push origin HEAD:traffic-proof-data
           fi
-      - if: steps.receipts.outcome == 'failure'
+      - if: steps.receipts.outputs.retry == 'true'
         run: exit 1
