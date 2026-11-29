@@ -2,7 +2,7 @@ const TrafficEvidence = (() => {
   const dataRoot = 'https://raw.githubusercontent.com/ren-xubin/ren-xubin.github.io/traffic-proof-data/';
   const byId = id => document.getElementById(id);
   const sha256 = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
-  let edition, currentBytes, currentData, witness, witnessBytes, verifiedDigest = false;
+  let edition, currentBytes, currentData, selectedRepo, loading, observations, verifiedDigest = false;
   async function downloadBytes(relative,key){
     const response=await fetch(dataRoot+relative+'?v='+encodeURIComponent(key),{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
     if(!response.ok)throw Error('HTTP '+response.status);
@@ -63,28 +63,63 @@ const TrafficEvidence = (() => {
       return fallback;
     }
   }
+  function agrees(project, proof) {
+    const days = project.windowDays;
+    const time = new Date(proof.claim.timestampS * 1000).toISOString();
+    return time.slice(0,10) === currentData.updated.slice(0,10) && days && project.window === proof.metric.total &&
+      proof.metric.days.length === Object.keys(days).length && proof.metric.days.every(([date,n]) => days[date] === n);
+  }
+  function renderProject() {
+    if (!selectedRepo) return;
+    const state = byId('project-proof-state'), button = byId('get-project-witness');
+    const proof = observations?.get(selectedRepo);
+    button.disabled = !proof;
+    if (!proof) {
+      state.textContent = observations ? '暂无此项目的独立来源凭证。' : '正在读取来源凭证。';
+      return;
+    }
+    const name = selectedRepo;
+    const time = new Date(proof.claim.timestampS * 1000).toISOString().replace('T',' ').slice(0,16);
+    const project = currentData.projects.find(p => p.name === name);
+    state.textContent = time+' UTC · GitHub 近 14 天 '+proof.metric.total.toLocaleString('en-US')+' 次克隆 · '+
+      (agrees(project, proof) ? '签名已核验，与本期逐日值一致。' : '签名已核验，采样与本期窗口分开记录。');
+    button.onclick = () => save(JSON.stringify(proof)+'\n', name+'-source-proof.json');
+  }
+  async function fetchWitnesses() {
+    const bundle = readJson(await downloadBytes('witness-latest.json', cacheKey()));
+    if (bundle.schema !== 1 || !Array.isArray(bundle.proofs)) throw Error('Invalid witness bundle');
+    const allowed = new Map(currentData.projects.map(p => [p.name, p]));
+    const checked = new Map();
+    let matches = 0;
+    for (const proof of bundle.proofs) {
+      const name = TrafficWitness.repoFor(proof);
+      if (!allowed.has(name)) continue;
+      TrafficWitness.verifyWitness(proof);
+      if (checked.has(name)) throw Error('Duplicate witness');
+      checked.set(name, proof);
+      if (agrees(allowed.get(name), proof)) matches++;
+    }
+    observations = checked;
+    byId('source-state').textContent = '已核验 '+checked.size+'/'+allowed.size+' 个项目的 Reclaim 来源签名，其中 '+
+      matches+' 个项目的近 14 天克隆总数及逐日值与本期一致。展开项目可查看采样时间。';
+    const button = byId('get-witness');
+    button.disabled = checked.size === 0;
+    button.onclick = () => save(JSON.stringify({schema:1,proofs:[...checked.values()]})+'\n','HKUDS-source-proofs.json');
+    renderProject();
+  }
   async function loadWitness(){
-    if(!verifiedDigest||witness)return;
-    try{
-      const rows=readJson(await downloadBytes('witness-index.json',cacheKey()));
-      if(!rows.length){byId('source-state').textContent='尚无来源凭证。';return;}
-      const row=rows.at(-1);
-      if(!/^witness\/\d+-\d+\.json$/.test(row.file))throw Error('Invalid observation path');
-      witnessBytes=await checked(row.file,row.sha256);
-      const proof=readJson(witnessBytes);
-      const metric=TrafficWitness.verifyWitness(proof);
-      const sampled=new Date(proof.claim.timestampS*1000);
-      const project=currentData.projects.find(p=>p.name==='nanobot');
-      const matches=project?.windowDays && project.window===metric.total &&
-        metric.days.length===Object.keys(project.windowDays).length && metric.days.every(([d,c])=>project.windowDays[d]===c);
-      const date=sampled.toISOString().replace('T',' ').slice(0,16)+' UTC';
-      const count=metric.total.toLocaleString('en-US');
-      byId('source-state').textContent='浏览器已核验 Reclaim 独立见证签名。'+date+' 实测 '+count+' 次；'+
-        (matches?'近 14 天总数及全部逐日值与本期一致。':'该次采样与页面本期窗口不同。');
-      byId('get-witness').disabled=false;
-      byId('get-witness').onclick=()=>save(witnessBytes,'nanobot-source-proof.json');
-      witness=proof;
-    }catch{byId('source-state').textContent='无法验证独立见证签名或读取来源凭证。';}
+    if (!verifiedDigest || observations) return;
+    if (!loading) loading = fetchWitnesses().catch(() => {
+      byId('source-state').textContent = '来源凭证读取或签名核验失败，可重新展开重试。';
+      if (selectedRepo) byId('project-proof-state').textContent = '暂时无法核验此项目。';
+    }).finally(() => { loading = undefined; });
+    await loading;
+  }
+  function showProject(name) {
+    selectedRepo = name;
+    renderProject();
+    if (verifiedDigest) loadWitness();
+    else byId('project-proof-state').textContent = '当前归档无法核验。';
   }
   function bind(){
     const button=byId('verify-button'), panel=byId('verify-panel');
@@ -94,5 +129,5 @@ const TrafficEvidence = (() => {
       if(!panel.hidden)loadWitness();
     });
   }
-  return {load,bind};
+  return {load,bind,showProject};
 })();

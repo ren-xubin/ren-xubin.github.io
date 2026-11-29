@@ -1,6 +1,12 @@
 import fs from 'node:fs';
-import {verifyWitness} from './policy.mjs';
-const proof=JSON.parse(fs.readFileSync(process.argv[2]));
-const metric=verifyWitness(proof);
-console.log('nanobot',new Date(proof.claim.timestampS*1000).toISOString(),metric.total,'clones',metric.days.length,'UTC dates');
-
+import {repoFor,verifyWitness} from './policy.mjs';
+const data = JSON.parse(fs.readFileSync(process.argv[2]));
+const proofs = data.proofs ?? [data];
+if (!Array.isArray(proofs) || !proofs.length) throw Error('No observations');
+const seen = new Set();
+for (const proof of proofs) {
+  const metric = verifyWitness(proof), repo = repoFor(proof);
+  if (seen.has(repo)) throw Error('Duplicate project');
+  seen.add(repo);
+  console.log('HKUDS/' + repo, new Date(proof.claim.timestampS*1000).toISOString(), metric.total, 'clones in GitHub window');
+}
