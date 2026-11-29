@@ -26,6 +26,7 @@ ol{list-style:none;padding:0}li{border-bottom:1px solid var(--line)}
 .mini{width:100%;max-width:130px;height:28px;display:block}.mini path{fill:none;stroke:var(--ink);stroke-width:1.45;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .mini .base{stroke:var(--line);stroke-width:1;stroke-dasharray:2 3}.mini circle{fill:var(--ink)}
 .stat{text-align:right;font-variant-numeric:tabular-nums;font-size:16px}.stat small{display:none}.pending{color:var(--muted);font-size:12px}
+.stat .since{display:block;font-size:11px;line-height:1.45;color:var(--muted);white-space:nowrap}
 .chart{padding:14px 18px 5px;background:#f5f5f0}.chart-head{align-items:center;flex-wrap:wrap}.chart-head h2{font-size:14px;font-weight:600}
 .chart-head output{margin-left:auto;font-variant-numeric:tabular-nums}#plot{width:100%;height:165px;display:block;touch-action:pan-y}
 #plot text{font:11px var(--mono);fill:var(--muted)}#plot .grid{stroke:var(--line);stroke-dasharray:2 4}#plot .axis{stroke:var(--line)}
@@ -95,7 +96,7 @@ function sparkline(button,series) {
     if(count!=null && (i===series.length-1 || series[i+1]==null)) svg(mini,'circle',{cx:x(i),cy:y(count),r:1.7});
   });
 }
-function addStat(button,field,label,count) {
+function addStat(button,field,label,count,startingDate) {
   const stat=document.createElement('span');
   stat.className='stat '+field;
   const caption=document.createElement('small');
@@ -104,6 +105,13 @@ function addStat(button,field,label,count) {
   value.textContent=format(count);
   if(count==null) value.className='pending';
   stat.append(caption,value);
+  if(startingDate){
+    const since=document.createElement('time');
+    since.className='since';
+    since.dateTime=startingDate;
+    since.textContent=startingDate+' 起';
+    stat.append(since);
+  }
   button.append(stat);
 }
 const detail=el('detail'), plot=el('plot');
@@ -126,19 +134,21 @@ function toggleChart(project,button) {
   draw();
 }
 for(const project of projects){
+  const startingDate=dates[project.series.findIndex(count=>count!=null)];
   const item=document.createElement('li');
   const button=document.createElement('button');
   button.type='button';
   button.className='repo-row';
   button.setAttribute('aria-controls','detail');
   button.setAttribute('aria-expanded','false');
-  button.setAttribute('aria-label',project.name+'，归档累计 '+format(project.total)+'，近 14 天 '+format(project.window)+'，今天 '+format(project.series[todayIndex])+'，每日趋势');
+  const period=startingDate?'自 '+startingDate+' 起':'';
+  button.setAttribute('aria-label',project.name+'，'+period+'归档累计 '+format(project.total)+'，近 14 天 '+format(project.window)+'，今天 '+format(project.series[todayIndex])+'，每日趋势');
   const name=document.createElement('span');
   name.className='name';
   name.textContent=project.name;
   button.append(name);
   sparkline(button,project.series);
-  addStat(button,'total','归档累计',project.total);
+  addStat(button,'total','归档累计',project.total,startingDate);
   addStat(button,'window','近 14 天',project.window);
   addStat(button,'today','今天',project.series[todayIndex]);
   button.addEventListener('click',()=>toggleChart(project,button));
