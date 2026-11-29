@@ -1,0 +1,27 @@
+import {id,verifyMessage} from 'ethers';
+export const signer='0x244897572368eadf65bfbc5aec98d8e5443a9072';
+export const endpoint='https://api.github.com/repos/HKUDS/nanobot/traffic/clones?per=day';
+export function paramsFor(metric) {
+  if (!Number.isSafeInteger(metric.total)||metric.total<0||!Array.isArray(metric.days)||metric.days.length>16) throw Error('Invalid window');
+  let sum=0;
+  const fragments=[],seen=new Set();
+  for (const [day,count] of metric.days){
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)||seen.has(day)||!Number.isSafeInteger(count)||count<0) throw Error('Invalid daily count');
+    sum+=count;seen.add(day);
+    fragments.push('\\{\\s*"timestamp"\\s*:\\s*"'+day+'T00:00:00Z"\\s*,\\s*"count"\\s*:\\s*'+count+'\\s*,\\s*"uniques"\\s*:\\s*[0-9]+\\s*\\}');
+  }
+  if(sum!==metric.total) throw Error('Window total differs from daily sum');
+  const pattern='\\{\\s*"count"\\s*:\\s*'+sum+'\\s*,\\s*"uniques"\\s*:\\s*[0-9]+\\s*,\\s*"clones"\\s*:\\s*\\[\\s*'+fragments.join('\\s*,\\s*')+'\\s*\\]\\s*\\}';
+  return {url:endpoint,method:'GET',headers:{Accept:'application/json','User-Agent':'HKUDS-public-traffic-verification'},responseMatches:[{type:'regex',value:pattern}]};
+}
+function canon(v){return v&&typeof v==='object'?Array.isArray(v)?v.map(canon):Object.fromEntries(Object.keys(v).sort().map(k=>[k,canon(v[k])])):v}
+export function verifyWitness(proof){
+  const {claim,signature,metric}=proof;
+  if(claim.provider!=='http'||JSON.stringify(canon(JSON.parse(claim.parameters)))!==JSON.stringify(canon(paramsFor(metric))))throw Error('Wrong request or signed response conditions');
+  const context=claim.context?JSON.stringify(canon(JSON.parse(claim.context))):'';
+  const identifier=id([claim.provider,claim.parameters,context].join('\n')).toLowerCase();
+  if(claim.identifier!==identifier||!Number.isSafeInteger(claim.timestampS)||!Number.isSafeInteger(claim.epoch))throw Error('Invalid signed identity');
+  const message=[identifier,claim.owner.toLowerCase(),claim.timestampS,claim.epoch].join('\n');
+  if(verifyMessage(message,signature).toLowerCase()!==signer)throw Error('Untrusted witness signature');
+  return metric;
+}

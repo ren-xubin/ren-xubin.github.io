@@ -1,0 +1,52 @@
+name: Publish and verify traffic proofs
+on:
+  schedule:
+    - cron: '43 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: traffic-proof-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          path: source-data
+          repository: Re-bin/traffic-public-export
+          ssh-key: ${{ secrets.TRAFFIC_EXPORT_READ_KEY }}
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: traffic-proof-data
+          path: published
+      - name: Install pinned verification tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/traffic-env"
+          "$RUNNER_TEMP/traffic-env/bin/pip" install --require-hashes -r .github/traffic/requirements.txt
+          echo "$RUNNER_TEMP/traffic-env/bin" >> "$GITHUB_PATH"
+          npm ci --prefix .github/traffic/js --ignore-scripts --omit=dev --no-audit --no-fund
+      - name: Validate source attestations
+        run: node .github/traffic/js/check-files.mjs source-data published
+      - id: receipts
+        name: Request or upgrade Bitcoin receipts
+        continue-on-error: true
+        run: python .github/traffic/proofs.py source-data published
+      - name: Publish independently downloadable evidence
+        run: |
+          cd published
+          test -s index.json
+          git add -- index.json witness-index.json ':(glob)editions/**/snapshot.json' ':(glob)editions/**/snapshot.json.ots'
+          if test -d witness; then git add -- witness; fi
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Publish updated clone evidence'
+            git push origin HEAD:traffic-proof-data
+          fi
+      - if: steps.receipts.outcome == 'failure'
+        run: exit 1
