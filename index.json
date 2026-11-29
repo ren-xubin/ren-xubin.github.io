@@ -6,32 +6,44 @@
       "sha256": "fd4e642340938f985ca8c8363a67d2a7f4673e0fa1cfb58652783557a66c4be6",
       "updated": "2026-11-27T12:55:41.058Z",
       "projects": 93,
-      "status": "pending",
-      "proofSha256": "e3c154c9a7756508004b964f8fe8df1ba92fe1ee52c99f729cb7ff4a7707cf5e"
+      "status": "confirmed",
+      "height": 978078,
+      "block": "000000000000000000017a717796983721678ab6b87a2d68cf31db43c48b848a",
+      "blockTime": "2026-11-29T14:24:16+00:00",
+      "proofSha256": "28fe96dcb1679648524156a3e31eac55ad391265b8831db6ceac58c0d2fb5dc7"
     },
     {
       "file": "editions/2026-11-28/46127959201-1/snapshot.json",
       "sha256": "adc8f8bacaa2984d6f73024cdd1f58965871269924135b74934a841491917e72",
       "updated": "2026-11-28T08:54:34.679Z",
       "projects": 93,
-      "status": "pending",
-      "proofSha256": "cf00c39ea600b2c86f303bf41dd8ddc5a72ae93d83fc6bec9f1870fd9716616d"
+      "status": "confirmed",
+      "height": 978078,
+      "block": "000000000000000000017a717796983721678ab6b87a2d68cf31db43c48b848a",
+      "blockTime": "2026-11-29T14:24:16+00:00",
+      "proofSha256": "55aa72e53c9d8f4b00448c70586130b0ae3859a468f90db2b7b84bd8866020ef"
     },
     {
       "file": "editions/2026-11-29/46243955718-1/snapshot.json",
       "sha256": "491255916e044aa174bd1173fcf720b67568214f1bf4dceb039de8fadb6b65ba",
       "updated": "2026-11-29T08:43:52.366Z",
       "projects": 93,
-      "status": "pending",
-      "proofSha256": "adfd31658331fe7bdbdb03e2c8ca53c43f4ae5331917572ab0487a5651147acf"
+      "status": "confirmed",
+      "height": 978078,
+      "block": "000000000000000000017a717796983721678ab6b87a2d68cf31db43c48b848a",
+      "blockTime": "2026-11-29T14:24:16+00:00",
+      "proofSha256": "48a562e2e93977560b9c84d72234fe727e48d963e558fb9d1648300b1c3d98a3"
     },
     {
       "file": "editions/2026-11-29/46270797367-1/snapshot.json",
       "sha256": "215c12403b0ad7fd74932947d38a59dadc7022873ee52064ef266bb5599612f0",
       "updated": "2026-11-29T14:04:47.646Z",
       "projects": 93,
-      "status": "pending",
-      "proofSha256": "9180246df8da404d9720a4a769216c510df8267486db3231f1f6280d79c67d0e"
+      "status": "confirmed",
+      "height": 978094,
+      "block": "00000000000000000000fe9df3f65748cbe420f1da67f7e3b08cae6bb8c8aa4e",
+      "blockTime": "2026-11-29T16:49:09+00:00",
+      "proofSha256": "9fca18d7d6671d174b82fd148fc1ebae1d12fc4676bc3b8bf2b1715ea15672d7"
     }
   ]
 }
