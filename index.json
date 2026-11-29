@@ -24,6 +24,14 @@
       "projects": 93,
       "status": "pending",
       "proofSha256": "adfd31658331fe7bdbdb03e2c8ca53c43f4ae5331917572ab0487a5651147acf"
+    },
+    {
+      "file": "editions/2026-11-29/46270797367-1/snapshot.json",
+      "sha256": "215c12403b0ad7fd74932947d38a59dadc7022873ee52064ef266bb5599612f0",
+      "updated": "2026-11-29T14:04:47.646Z",
+      "projects": 93,
+      "status": "pending",
+      "proofSha256": "9180246df8da404d9720a4a769216c510df8267486db3231f1f6280d79c67d0e"
     }
   ]
 }
