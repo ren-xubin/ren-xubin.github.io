@@ -2,7 +2,10 @@ const TrafficEvidence = (() => {
   const dataRoot = 'https://raw.githubusercontent.com/ren-xubin/ren-xubin.github.io/traffic-proof-data/';
   const byId = id => document.getElementById(id);
   const sha256 = async bytes => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
-  let edition, currentBytes, currentData, selectedRepo, loading, observations, verifiedDigest = false;
+  let edition, currentBytes, currentData, selectedRepo, dashboard, verifiedDigest = false;
+  let selectedKind = 'clones';
+  const observations = new Map(), loading = new Map();
+  const names = {clones:'克隆',views:'访问'};
   async function downloadBytes(relative,key){
     const response=await fetch(dataRoot+relative+'?v='+encodeURIComponent(key),{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
     if(!response.ok)throw Error('HTTP '+response.status);
@@ -57,77 +60,87 @@ const TrafficEvidence = (() => {
       byId('get-ots').onclick=async()=>{try{save(await checked(latest.file+'.ots',latest.proofSha256),'snapshot.json.ots')}catch{chainState.textContent='时间戳文件校验失败。请刷新后重试。'}};
       return data;
     }catch{
-      byId('file-state').textContent='无法核验最新归档。下方显示页面内保存的快照。';
+      byId('file-state').textContent='未能读取已核验的归档。';
       byId('chain-state').textContent='当前快照的链上状态未知。';
       byId('source-state').textContent='须先取得并核验本期归档。';
       return fallback;
     }
   }
-  function agrees(project, proof) {
-    const days = project.windowDays;
-    const time = new Date(proof.claim.timestampS * 1000).toISOString();
-    return time.slice(0,10) === currentData.updated.slice(0,10) && days && project.window === proof.metric.total &&
-      proof.metric.days.length === Object.keys(days).length && proof.metric.days.every(([date,n]) => days[date] === n);
+  async function loadDashboard() {
+    if (!verifiedDigest || !edition.dashboardSha256) throw Error('Dashboard unavailable');
+    const bytes = await checked(edition.file.replace(/^editions\//,'dashboards/'), edition.dashboardSha256);
+    const data = readJson(bytes);
+    if (data.org !== 'HKUDS' || data.schema !== 1 || data.updated !== currentData.updated ||
+        data.projects.length !== currentData.projects.length) throw Error('Dashboard edition mismatch');
+    dashboardDates = data.dates;
+    dashboard = new Map(data.projects.map(p => [p.name,p]));
+    byId('get-dashboard').disabled = false;
+    byId('get-dashboard').onclick = () => save(bytes,'dashboard.json');
+    byId('metrics-state').textContent = data.projects.length+' 个项目的展示数据已通过 SHA-256 校验。';
+    return data;
   }
-  function renderProject() {
-    if (!selectedRepo) return;
-    const state = byId('project-proof-state'), button = byId('get-project-witness');
-    const proof = observations?.get(selectedRepo);
-    button.disabled = !proof;
-    if (!proof) {
-      state.textContent = observations ? '暂无此项目的独立来源凭证。' : '正在读取来源凭证。';
-      return;
+  function agrees(project,proof,kind) {
+    const day = new Date(proof.claim.timestampS*1000).toISOString().slice(0,10);
+    if (day !== currentData.updated.slice(0,10)) return false;
+    if (kind === 'clones') {
+      return project.windowDays && project.window === proof.metric.total &&
+        Object.keys(project.windowDays).length === proof.metric.days.length &&
+        proof.metric.days.every(([d,n]) => project.windowDays[d] === n);
     }
-    const name = selectedRepo;
-    const time = new Date(proof.claim.timestampS * 1000).toISOString().replace('T',' ').slice(0,16);
-    const project = currentData.projects.find(p => p.name === name);
-    state.textContent = time+' UTC · GitHub 近 14 天 '+proof.metric.total.toLocaleString('en-US')+' 次克隆 · '+
-      (agrees(project, proof) ? '签名已核验，与本期逐日值一致。' : '签名已核验，采样与本期窗口分开记录。');
-    button.onclick = () => save(JSON.stringify(proof)+'\n', name+'-source-proof.json');
+    const views = dashboard?.get(project.name)?.views;
+    return views?.window === proof.metric.total &&
+      proof.metric.days.every(([d,n]) => dashboardDates.indexOf(d)>=0 && views.series[dashboardDates.indexOf(d)]===n);
   }
-  async function fetchWitnesses() {
-    const bundle = readJson(await downloadBytes('witness-latest.json', cacheKey()));
-    if (bundle.schema !== 1 || !Array.isArray(bundle.proofs)) throw Error('Invalid witness bundle');
-    const allowed = new Map(currentData.projects.map(p => [p.name, p]));
-    const checked = new Map();
-    let matches = 0;
-    for (const proof of bundle.proofs) {
-      const name = TrafficWitness.repoFor(proof);
-      if (!allowed.has(name)) continue;
+  let dashboardDates = [];
+  function renderProof() {
+    const kind = selectedKind, text = names[kind], obs = observations.get(kind);
+    const one = byId('get-project-witness'), all = byId('get-witness');
+    const proof = obs?.proofs.get(selectedRepo);
+    all.textContent='下载全部'+text+'凭证'; all.disabled=!obs?.proofs.size;
+    one.textContent='下载本项目'+text+'凭证'; one.disabled=!proof;
+    byId('source-state').textContent = obs ?
+      '已验签 '+obs.proofs.size+'/'+currentData.projects.length+' 个项目的'+text+'凭证，'+obs.matches+' 个与本期窗口总数和凭证中的逐日值一致。':
+      '正在读取'+text+'来源凭证。';
+    byId('project-proof-state').textContent = proof ? selectedRepo+' · '+
+      new Date(proof.claim.timestampS*1000).toISOString().slice(0,16).replace('T',' ')+' UTC · 近 14 天'+text+' '+proof.metric.total.toLocaleString('en-US')+' 次' :
+      (obs?'本期暂无此项目的'+text+'凭证。':'');
+    if (proof) one.onclick=()=>save(JSON.stringify(proof)+'\n',selectedRepo+'-'+kind+'-proof.json');
+    if (obs) all.onclick=()=>save(JSON.stringify({schema:1,proofs:[...obs.proofs.values()]})+'\n','HKUDS-'+kind+'-proofs.json');
+  }
+  async function fetchWitnesses(kind) {
+    const file=kind==='clones'?'witness-latest.json':'witness-views-latest.json';
+    const bundle=readJson(await downloadBytes(file,cacheKey()));
+    if(bundle.schema!==1||!Array.isArray(bundle.proofs))throw Error('Invalid witness bundle');
+    const allowed=new Map(currentData.projects.map(p=>[p.name,p])), proofs=new Map();
+    let matches=0;
+    for(const proof of bundle.proofs){
+      const name=TrafficWitness.repoFor(proof);
+      if(!allowed.has(name))continue;
+      if(TrafficWitness.kindFor(proof)!==kind||proofs.has(name))throw Error('Invalid witness assignment');
       TrafficWitness.verifyWitness(proof);
-      if (checked.has(name)) throw Error('Duplicate witness');
-      checked.set(name, proof);
-      if (agrees(allowed.get(name), proof)) matches++;
+      proofs.set(name,proof);
+      if(agrees(allowed.get(name),proof,kind))matches++;
     }
-    observations = checked;
-    byId('source-state').textContent = '已核验 '+checked.size+'/'+allowed.size+' 个项目的 Reclaim 来源签名，其中 '+
-      matches+' 个项目的近 14 天克隆总数及逐日值与本期一致。展开项目可查看采样时间。';
-    const button = byId('get-witness');
-    button.disabled = checked.size === 0;
-    button.onclick = () => save(JSON.stringify({schema:1,proofs:[...checked.values()]})+'\n','HKUDS-source-proofs.json');
-    renderProject();
+    observations.set(kind,{proofs,matches});
   }
-  async function loadWitness(){
-    if (!verifiedDigest || observations) return;
-    if (!loading) loading = fetchWitnesses().catch(() => {
-      byId('source-state').textContent = '来源凭证读取或签名核验失败，可重新展开重试。';
-      if (selectedRepo) byId('project-proof-state').textContent = '暂时无法核验此项目。';
-    }).finally(() => { loading = undefined; });
-    await loading;
-  }
-  function showProject(name) {
-    selectedRepo = name;
-    renderProject();
-    if (verifiedDigest) loadWitness();
-    else byId('project-proof-state').textContent = '当前归档无法核验。';
+  function showProject(name,kind) {
+    selectedRepo=name;selectedKind=kind;
+    if(byId('verify-panel').hidden||!verifiedDigest)return;
+    renderProof();
+    if(observations.has(kind)||loading.has(kind))return;
+    loading.set(kind,fetchWitnesses(kind).then(()=>{
+      if(selectedKind===kind)renderProof();
+    }).catch(()=>{
+      if(selectedKind===kind)byId('source-state').textContent='来源凭证暂时无法核验，关闭后可重新打开重试。';
+    }).finally(()=>loading.delete(kind)));
   }
   function bind(){
-    const button=byId('verify-button'), panel=byId('verify-panel');
+    const button=byId('verify-button'),panel=byId('verify-panel');
     button.addEventListener('click',()=>{
       panel.hidden=!panel.hidden;
       button.setAttribute('aria-expanded',String(!panel.hidden));
-      if(!panel.hidden)loadWitness();
+      if(!panel.hidden)showProject(selectedRepo,selectedKind);
     });
   }
-  return {load,bind,showProject};
+  return {load,loadDashboard,bind,showProject};
 })();
