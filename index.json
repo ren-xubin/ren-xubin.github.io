@@ -116,8 +116,11 @@
       "sha256": "c5fd116c1790c7bdfc77ca4d0c8990674ce23fe15e61bb97cce8b3328d0891d8",
       "updated": "2026-12-07T09:49:43.969Z",
       "projects": 94,
-      "status": "pending",
-      "proofSha256": "187ef239320721d716d14e0bdaf5ea237ad50785882d72e09ec5feebe9402eab"
+      "status": "confirmed",
+      "height": 979161,
+      "block": "000000000000000000013ee03ad927b985e2b8470da7fb538481271741fbaf1d",
+      "blockTime": "2026-12-07T13:20:56+00:00",
+      "proofSha256": "44b07328e6bc6ceef66ad5449649e08f8f7776b5871410a7fa78c66b13dd8ccd"
     },
     {
       "file": "editions/2026-12-07/47817913328-1/snapshot.json",
@@ -125,8 +128,38 @@
       "updated": "2026-12-07T12:16:41.792Z",
       "projects": 94,
       "dashboardSha256": "2bd108d4214c97b50f314645e8c64d1b5643afbb7e370a529aa4eae927d2dda0",
+      "status": "confirmed",
+      "height": 979161,
+      "block": "000000000000000000013ee03ad927b985e2b8470da7fb538481271741fbaf1d",
+      "blockTime": "2026-12-07T13:20:56+00:00",
+      "proofSha256": "b5b7d9819f21efbbaf9213aa134018a0ef02c26f207fd2e79b63109a38d70402"
+    },
+    {
+      "file": "editions/2026-12-07/47845044915-1/snapshot.json",
+      "sha256": "8c6cdb1c1deff66babd1b0adb3031c5035e477eec4f6ab9687f1280021cc30ad",
+      "updated": "2026-12-07T14:46:04.492Z",
+      "projects": 94,
+      "dashboardSha256": "87986e837ba90921875d69cfe1cd3f053bf6ace6a1034e0abf1f72445479bb04",
       "status": "pending",
-      "proofSha256": "305a8084e48bfca9432505284f04f5381eaa0b87ae8ce749e4bb136e38244b0e"
+      "proofSha256": "218091635fd9164d6094513a91174f8bc82bb5f12d9c9576129c29134ff1f4be"
+    },
+    {
+      "file": "editions/2026-12-07/47846511882-1/snapshot.json",
+      "sha256": "1da84288e0831b54ef70d78b0a889fa0f55f2021425218097b503e07599a1f81",
+      "updated": "2026-12-07T14:53:32.329Z",
+      "projects": 94,
+      "dashboardSha256": "ae8461935c8382e4a569147e046f59b7a9f5bdd9b4cb0986ae777d4a72ead8e6",
+      "status": "pending",
+      "proofSha256": "4f1572b252c06b250ffab0132a74786061dc21a7bb3d3ec6a0852f685e7e3511"
+    },
+    {
+      "file": "editions/2026-12-07/47847984501-1/snapshot.json",
+      "sha256": "e0d9e23fc9ca32290e0b72ed2e251187fb5a385afd5c2eacf238d12b669dd7c0",
+      "updated": "2026-12-07T14:59:03.190Z",
+      "projects": 94,
+      "dashboardSha256": "1b54b6dc10b9b4d341674304171ab0fb225ad7ef75b228c64d35b8383da5ad2d",
+      "status": "pending",
+      "proofSha256": "716ad8456140aad09724fa147aeab14cf2c7c8fd2b11b4df9e66f3cf0272754d"
     }
   ]
 }
