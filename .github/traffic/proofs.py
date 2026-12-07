@@ -66,6 +66,9 @@ def audit(data):
         if project["windowDays"] is not None and sum(project["windowDays"].values()) != project["window"]:
             raise ValueError("14-day count mismatch")
 
+from dashboard import publish_dashboard
+
+
 def publish(source, out):
     old_index = out/"index.json"
     old = {e["file"]:e for e in json.loads(old_index.read_bytes())["editions"]} if old_index.exists() else {}
@@ -95,8 +98,14 @@ def publish(source, out):
         proof = dest.with_suffix(".json.ots")
         entry = {"file":rel.as_posix(),"sha256":digest,"updated":data["updated"],"projects":len(data["projects"])}
         old_entry = old.get(entry["file"],{})
+        metrics_rel = Path(*rel.parts[1:])
+        private_file = source / "metrics" / metrics_rel
+        if private_file.exists():
+            entry["dashboardSha256"] = publish_dashboard(private_file, out / "dashboards" / metrics_rel, data)
+        elif old_entry.get("dashboardSha256"):
+            raise ValueError("Previously published dashboard source missing")
         if old_entry.get("status") == "confirmed" and proof.exists() and old_entry["sha256"] == digest and hashlib.sha256(proof.read_bytes()).hexdigest() == old_entry.get("proofSha256"):
-            editions.append(old_entry)
+            editions.append({**old_entry, **entry})
             continue
         try:
             with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
