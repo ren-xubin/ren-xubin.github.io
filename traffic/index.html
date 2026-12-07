@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
     <title>HKUDS / 项目统计</title>
-    <link rel="stylesheet" href="./dashboard.css" />
+    <link rel="stylesheet" href="./dashboard.css?v=rank1" />
     <style>
       [hidden] {
         display: none !important;
@@ -29,6 +29,77 @@
       </div>
     </header>
     <div id="status" class="load-state" role="status">正在读取最新归档…</div>
+    <div class="proof-area">
+      <section id="verify-panel" aria-labelledby="verify-title" hidden>
+        <h2 id="verify-title">本期数据验证</h2>
+        <dl>
+          <dt>克隆归档</dt>
+          <dd id="file-state">正在加载归档。</dd>
+          <dt>克隆归档时间戳</dt>
+          <dd id="chain-state">正在读取时间戳状态。</dd>
+          <dt>指标文件</dt>
+          <dd id="metrics-state">正在核验项目指标。</dd>
+          <dt>当前指标来源</dt>
+          <dd id="source-state">正在检查独立见证签名。</dd>
+        </dl>
+        <div class="proof-links">
+          <button id="get-snapshot" disabled>下载克隆归档</button
+          ><button id="get-ots" disabled>下载时间戳 .ots</button
+          ><button id="get-witness" disabled>下载各项目来源凭证</button>
+          <button id="get-dashboard" disabled>下载本期指标</button
+          ><a
+            href="https://opentimestamps.org/#stamp-and-verify"
+            rel="noreferrer"
+            >独立验证时间戳 ↗</a
+          ><a
+            href="https://github.com/ren-xubin/ren-xubin.github.io/tree/traffic-proof-data/editions"
+            rel="noreferrer"
+            >历史凭证 ↗</a
+          ><a
+            href="https://github.com/ren-xubin/ren-xubin.github.io/blob/main/.github/traffic/README.md"
+            rel="noreferrer"
+            >核验说明 ↗</a
+          >
+        </div>
+        <div class="proof-links" id="project-proof-links" hidden>
+          <span id="project-proof-state" role="status"></span
+          ><button id="get-project-witness" disabled>下载本项目凭证</button>
+        </div>
+      </section>
+    </div>
+    <main
+      class="leaderboard"
+      id="leaderboard"
+      aria-labelledby="rank-title"
+      hidden
+    >
+      <div class="rank-heading">
+        <div>
+          <h1 id="rank-title" tabindex="-1">项目排行榜</h1>
+          <p id="rank-scope"></p>
+        </div>
+        <div class="rank-controls">
+          <div
+            class="tabs"
+            id="rank-metric"
+            role="group"
+            aria-label="排行指标"
+          ></div>
+          <input
+            type="search"
+            id="rank-search"
+            aria-label="搜索排行榜中的项目"
+            placeholder="搜索项目"
+          />
+        </div>
+      </div>
+      <div class="rank-columns" aria-hidden="true">
+        <span>排名 / 项目</span><span>每日趋势</span><span>归档累计</span
+        ><span>近 14 天 ↓</span><span>最近单日</span>
+      </div>
+      <ol id="rank-list" aria-label="按近 14 天流量从高到低排列"></ol>
+      <p id="rank-empty" class="empty" hidden>没有匹配的项目</p>
+    </main>
     <div class="layout" id="layout" hidden>
       <aside class="side">
         <div class="side-title">
@@ -49,50 +120,15 @@
         <nav class="side-list" id="repos" aria-label="仓库列表"></nav>
       </aside>
       <main class="main">
+        <a class="back-link" href="#ranking">← 项目排行榜</a>
         <select class="mobile-pick" id="mobile" aria-label="选择项目"></select>
         <div class="heading">
           <div>
             <small>项目统计</small>
-            <h1 id="title"></h1>
+            <h1 id="title" tabindex="-1"></h1>
           </div>
           <a id="source" target="_blank" rel="noopener">GitHub ↗</a>
         </div>
-        <section id="verify-panel" aria-labelledby="verify-title" hidden>
-          <h2 id="verify-title">本期数据验证</h2>
-          <dl>
-            <dt>克隆归档</dt>
-            <dd id="file-state">正在加载归档。</dd>
-            <dt>克隆归档时间戳</dt>
-            <dd id="chain-state">正在读取时间戳状态。</dd>
-            <dt>指标文件</dt>
-            <dd id="metrics-state">正在核验项目指标。</dd>
-            <dt>当前指标来源</dt>
-            <dd id="source-state">正在检查独立见证签名。</dd>
-          </dl>
-          <div class="proof-links">
-            <button id="get-snapshot" disabled>下载克隆归档</button
-            ><button id="get-ots" disabled>下载时间戳 .ots</button
-            ><button id="get-witness" disabled>下载各项目来源凭证</button>
-            <button id="get-dashboard" disabled>下载本期指标</button
-            ><a
-              href="https://opentimestamps.org/#stamp-and-verify"
-              rel="noreferrer"
-              >独立验证时间戳 ↗</a
-            ><a
-              href="https://github.com/ren-xubin/ren-xubin.github.io/tree/traffic-proof-data/editions"
-              rel="noreferrer"
-              >历史凭证 ↗</a
-            ><a
-              href="https://github.com/ren-xubin/ren-xubin.github.io/blob/main/.github/traffic/README.md"
-              rel="noreferrer"
-              >核验说明 ↗</a
-            >
-          </div>
-          <div class="proof-links">
-            <span id="project-proof-state" role="status"></span
-            ><button id="get-project-witness" disabled>下载本项目凭证</button>
-          </div>
-        </section>
         <section class="panel" aria-label="项目流量">
           <div class="bar">
             <div class="tabs" id="metric"></div>
@@ -112,6 +148,6 @@
     </div>
     <script src="./witness-verifier.js?v=2"></script>
     <script src="./evidence.js?v=2"></script>
-    <script src="./dashboard.js"></script>
+    <script src="./dashboard.js?v=rank1"></script>
   </body>
 </html>

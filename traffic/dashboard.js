@@ -5,7 +5,6 @@ async function start() {
   if (!clones) throw Error("Clone archive unavailable");
   const data = await TrafficEvidence.loadDashboard();
   $("status").hidden = true;
-  $("layout").hidden = false;
   TrafficEvidence.bind();
   $("verify-button").disabled = false;
   const nf = new Intl.NumberFormat("en-US"),
@@ -26,9 +25,10 @@ async function start() {
   const projects = data.projects,
     dates = data.dates,
     labels = { clones: "克隆", views: "访问" };
-  let selected = projects.find((p) => p.name === "nanobot") || projects[0],
+  let selected,
     metric = "clones",
-    period = "14";
+    period = "14",
+    rankMetric = "clones";
   $("updated").dateTime = data.updated;
   $("updated").textContent =
     new Intl.DateTimeFormat("zh-CN", {
@@ -41,10 +41,101 @@ async function start() {
       hour12: false,
     }).format(new Date(data.updated)) + " 香港时间采集";
   function pick(id) {
-    selected = projects.find((p) => p.id === Number(id)) || selected;
-    list();
-    render();
+    const next = projects.find((p) => p.id === Number(id));
+    if (next) location.hash = projectHash(next, metric);
   }
+  function projectHash(p, kind) {
+    return (
+      "#project=" +
+      encodeURIComponent(p.name) +
+      (kind === "views" ? "&metric=views" : "")
+    );
+  }
+  function dayBounds(series) {
+    return {
+      first: series.findIndex(Number.isFinite),
+      last: series.findLastIndex(Number.isFinite),
+    };
+  }
+  function sparkline(series) {
+    const counts = series.slice(-14);
+    const peak = Math.max(1, ...counts.filter(Number.isFinite));
+    let path = "",
+      dots = "";
+    counts.forEach((n, i) => {
+      if (!Number.isFinite(n)) return;
+      const x = (2 + (112 * i) / Math.max(1, counts.length - 1)).toFixed(1);
+      const y = (24 - (21 * n) / peak).toFixed(1);
+      path += (Number.isFinite(counts[i - 1]) ? "L" : "M") + x + " " + y;
+      if (!Number.isFinite(counts[i + 1]))
+        dots += '<circle cx="' + x + '" cy="' + y + '" r="1.7"/>';
+    });
+    return (
+      '<svg class="rank-trend" viewBox="0 0 116 28" aria-hidden="true"><path d="' +
+      path +
+      '"/>' +
+      dots +
+      "</svg>"
+    );
+  }
+  function rankStat(label, value, date, suffix = "") {
+    const when = date
+      ? '<time datetime="' + esc(date) + '">' + esc(date) + suffix + "</time>"
+      : "";
+    return (
+      '<span class="rank-stat"><small>' +
+      label +
+      "</small><b>" +
+      fmt(value) +
+      "</b>" +
+      when +
+      "</span>"
+    );
+  }
+  function renderRanks() {
+    buttons("rank-metric", Object.entries(labels), rankMetric, (kind) => {
+      rankMetric = kind;
+      renderRanks();
+      TrafficEvidence.showProject(null, rankMetric);
+    });
+    const ordered = [...projects].sort(
+      (a, b) =>
+        (b[rankMetric]?.window ?? -1) - (a[rankMetric]?.window ?? -1) ||
+        a.name.localeCompare(b.name),
+    );
+    const query = $("rank-search").value.trim().toLowerCase();
+    const rows = [];
+    for (const [index, p] of ordered.entries()) {
+      if (!p.name.toLowerCase().includes(query)) continue;
+      const m = p[rankMetric] || {},
+        series = m.series || [];
+      const { first, last } = dayBounds(series);
+      rows.push(
+        '<li><a class="rank-row" href="' +
+          projectHash(p, rankMetric) +
+          '">' +
+          '<span class="rank-project"><span class="rank-no">' +
+          (index + 1) +
+          "</span><strong>" +
+          esc(p.name) +
+          "</strong></span>" +
+          sparkline(series) +
+          rankStat("归档累计", m.observedTotal, dates[first], " 起") +
+          rankStat("近 14 天", m.window) +
+          rankStat("最近单日", series[last], dates[last]) +
+          "</a></li>",
+      );
+    }
+    $("rank-scope").textContent =
+      (query ? rows.length + " / " : "") +
+      projects.length +
+      " 个公开仓库 · 按近 14 天" +
+      labels[rankMetric] +
+      "量排序 · UTC";
+    $("rank-list").innerHTML = rows.join("");
+    $("rank-empty").hidden = rows.length !== 0;
+  }
+  $("rank-search").oninput = renderRanks;
   function list() {
     const key = $("sort").value,
       q = $("search").value.trim().toLowerCase(),
@@ -88,9 +179,6 @@ async function start() {
     const b = e.target.closest("[data-id]");
     if (b) {
       pick(b.dataset.id);
-      $("repos")
-        .querySelector("[aria-current=true]")
-        ?.focus({ preventScroll: true });
     }
   };
   $("mobile").onchange = (e) => pick(e.target.value);
@@ -253,6 +341,7 @@ async function start() {
     $("source").href = "https://github.com/HKUDS/" + encodeURIComponent(p.name);
     buttons("metric", Object.entries(labels), metric, (k) => {
       metric = k;
+      history.replaceState(null, "", projectHash(selected, metric));
       render();
     });
     buttons(
@@ -267,8 +356,7 @@ async function start() {
         render();
       },
     );
-    const valid = v.findLastIndex(Number.isFinite),
-      first = v.findIndex(Number.isFinite);
+    const { first, last: valid } = dayBounds(v);
     const nums = [
       [
         "归档累计",
@@ -354,13 +442,43 @@ async function start() {
   let chartWidth = 0;
   new ResizeObserver((entries) => {
     const w = Math.round(entries[0].contentRect.width);
-    if (w !== chartWidth) {
+    if (w > 0 && w !== chartWidth) {
       chartWidth = w;
       chart(selected[metric]?.series || dates.map(() => null));
     }
   }).observe($("chart"));
-  list();
-  render();
+  let returnToRank = null;
+  $("rank-list").addEventListener("click", (e) => {
+    const link = e.target.closest("a");
+    if (link) returnToRank = link.getAttribute("href");
+  });
+  function route(event) {
+    const params = new URLSearchParams(location.hash.slice(1));
+    const project = projects.find((p) => p.name === params.get("project"));
+    $("leaderboard").hidden = Boolean(project);
+    $("layout").hidden = !project;
+    $("project-proof-links").hidden = !project;
+    if (project) {
+      selected = project;
+      metric = params.get("metric") === "views" ? "views" : "clones";
+      list();
+      render();
+      if (event) $("title").focus();
+    } else {
+      renderRanks();
+      TrafficEvidence.showProject(null, rankMetric);
+      if (event) {
+        const previous =
+          returnToRank &&
+          $("rank-list").querySelector(
+            'a[href="' + CSS.escape(returnToRank) + '"]',
+          );
+        (previous || $("rank-title")).focus();
+      }
+    }
+  }
+  window.addEventListener("hashchange", route);
+  route();
 }
 start().catch(() => {
   const state = $("status");
