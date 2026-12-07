@@ -90,7 +90,7 @@ async function start() {
       ranking.query = query;
     }
     const prefix = query ? ranking.count + " / " : "";
-    $("rank-scope").textContent = `${prefix}${projects.length} 个公开仓库 · 按近 14 天${labels[rankMetric]}量排序 · UTC`;
+    $("rank-scope").textContent = `${prefix}${projects.length} 个公开仓库 · 按近 14 天${labels[rankMetric]}量排序 · ${rankMetric === "stars" ? "GitHub 统计日" : "UTC"}`;
     $("rank-empty").hidden = ranking.count !== 0;
   }
   function renderRanks() {
@@ -268,7 +268,7 @@ async function start() {
     const since = first >= 0 ? "自 " + dateAt(m, metric, first) : "暂无记录";
     const nums = metric === "stars" ? [
       ["Star 总数", m.total, "GitHub 当前计数"],
-      ["近 14 天新增", m.window, "按加星时间统计"],
+      ["近 14 天新增", m.window, "按 GitHub 统计日"],
       ["有时间记录的 Star", m.observedTotal, since],
     ] : [
       ["归档累计", m.observedTotal, since],
@@ -283,7 +283,7 @@ async function start() {
     $("foot").textContent =
       metric !== "stars"
         ? "日期按 UTC 统计。空缺表示当天没有归档数值。"
-        : "按每个 Star 的加星时间逐日统计（UTC），取消的 Star 不计入。" +
+        : "近期数据取自 GitHub 每日新增 Star 统计，日界可能与 UTC 不同。历史回填按公开加星时间归入 UTC 日期。" +
           (m.complete === null ? " 该项目没有历史回填，只统计采集开始后的最近 14 天。" : "") +
           (m.gap
             ? " " + day(m.gap.after) + " 至 " + day(m.gap.before) +
