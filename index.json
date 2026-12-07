@@ -140,8 +140,11 @@
       "updated": "2026-12-07T14:46:04.492Z",
       "projects": 94,
       "dashboardSha256": "87986e837ba90921875d69cfe1cd3f053bf6ace6a1034e0abf1f72445479bb04",
-      "status": "pending",
-      "proofSha256": "218091635fd9164d6094513a91174f8bc82bb5f12d9c9576129c29134ff1f4be"
+      "status": "confirmed",
+      "height": 979177,
+      "block": "00000000000000000001b2f9a0876abac8bb9d393c8973e2daf5e563ebbcc48a",
+      "blockTime": "2026-12-07T17:53:39+00:00",
+      "proofSha256": "926b6d91533a3ab88bf1f3670f7dfd20a80ed6829980401766c1c34714c814e8"
     },
     {
       "file": "editions/2026-12-07/47846511882-1/snapshot.json",
@@ -149,8 +152,11 @@
       "updated": "2026-12-07T14:53:32.329Z",
       "projects": 94,
       "dashboardSha256": "ae8461935c8382e4a569147e046f59b7a9f5bdd9b4cb0986ae777d4a72ead8e6",
-      "status": "pending",
-      "proofSha256": "4f1572b252c06b250ffab0132a74786061dc21a7bb3d3ec6a0852f685e7e3511"
+      "status": "confirmed",
+      "height": 979179,
+      "block": "0000000000000000000083e5fb5d73c07d6ca8a6ac3d1d401df6c073423e8aa7",
+      "blockTime": "2026-12-07T18:04:26+00:00",
+      "proofSha256": "0b07fbd7e43e7d06d42220d8072ad99806e33c31c2e997bd1e515091bc3e9a70"
     },
     {
       "file": "editions/2026-12-07/47847984501-1/snapshot.json",
@@ -158,8 +164,11 @@
       "updated": "2026-12-07T14:59:03.190Z",
       "projects": 94,
       "dashboardSha256": "1b54b6dc10b9b4d341674304171ab0fb225ad7ef75b228c64d35b8383da5ad2d",
-      "status": "pending",
-      "proofSha256": "716ad8456140aad09724fa147aeab14cf2c7c8fd2b11b4df9e66f3cf0272754d"
+      "status": "confirmed",
+      "height": 979190,
+      "block": "00000000000000000000101ed1fbd57a8d9a3dddba097eb35f39069a466325cd",
+      "blockTime": "2026-12-07T19:34:31+00:00",
+      "proofSha256": "2c1d3f966d98d204abdcfd8e2756a2958e2b34fa4ea675963c65a648d9f1ecf2"
     }
   ]
 }
