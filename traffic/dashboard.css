@@ -657,18 +657,14 @@ header .meta {
   border-radius: 999px;
   background: var(--tint);
 }
-.releases {
+.releases,
+.releases details[open] {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 6px 22px;
 }
 .releases details {
   grid-column: 1/-1;
-}
-.releases details[open] {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 6px 22px;
 }
 .releases summary {
   grid-column: 1/-1;
