@@ -8,7 +8,6 @@ stay merged in both.
 import hashlib
 import json
 import re
-from collections import Counter
 
 PUBLIC_REFERRERS = set("""
 Baidu Bing DuckDuckGo Google Yahoo aclanthology.org arxiv.org chatgpt.com claude.ai github.com
@@ -33,15 +32,6 @@ def number(n):
     return n
 
 
-def ranked(items, field, label):
-    if items is None:
-        return None
-    groups = Counter()
-    for item in items:
-        groups[label(item[field])] += number(item["count"])
-    return [{field: key, "count": n} for key, n in groups.most_common()]
-
-
 def text(s, pattern=None, limit=200):
     if s is None:
         return None
@@ -50,20 +40,21 @@ def text(s, pattern=None, limit=200):
     return s
 
 
-def ranked_detail(items, field, label):
+def ranked(items, field, label, full):
     """Top lists with unique counts; a merged group has no single unique count."""
     if items is None:
         return None
     groups = {}
     for item in items:
         key = label(item[field])
-        count, uniques = number(item["count"]), number(item.get("uniques"))
+        count = number(item["count"])
+        uniques = number(item.get("uniques")) if full else None
         if key in groups:
             groups[key] = (groups[key][0] + count, None)
         else:
             groups[key] = (count, uniques)
     ordered = sorted(groups.items(), key=lambda kv: -kv[1][0])
-    return [{field: key, "count": n, "uniques": u} for key, (n, u) in ordered]
+    return [{field: key, "count": n, **({"uniques": u} if full else {})} for key, (n, u) in ordered]
 
 
 def history(row):
@@ -76,8 +67,8 @@ def history(row):
 def repository(facts):
     if not facts:
         return None
-    homepage = text(facts.get("homepage"), limit=300)
-    if homepage and not re.match(r"https?://", homepage):
+    homepage = facts.get("homepage")
+    if not isinstance(homepage, str) or len(homepage) > 300 or not re.match(r"https?://", homepage):
         homepage = None
     releases = [dict(tag=text(r["tag"]), publishedAt=text(r["publishedAt"], TIME), prerelease=r["prerelease"] is True,
                      assets=[dict(name=text(a["name"]), downloads=number(a["downloads"])) for a in r["assets"]])
@@ -150,28 +141,24 @@ def publish_dashboard(private_file, public_file, clones):
             if not re.fullmatch(r"(?:pypi|npm|dockerhub|clawhub):[@A-Za-z0-9_./-]{1,215}", key):
                 raise ValueError("Invalid package identifier")
             packages[key] = {k: number(pack.get(k)) for k in ("lastDay", "lastWeek", "lastMonth", "pulls", "observedTotal")}
-            packages[key]["stats"] = {"downloads": number((pack.get("stats") or {}).get("downloads"))}
+            stats = pack.get("stats") or {}
+            packages[key]["stats"] = {k: number(stats.get(k)) for k in (STAT_KEYS if full else ("downloads",))}
             if full:
-                packages[key]["stats"] = {k: number((pack.get("stats") or {}).get(k)) for k in STAT_KEYS}
                 packages[key].update(stars=number(pack.get("stars")), observedSince=text(pack.get("observedSince"), DAY),
                                      daily=history(pack.get("daily")))
         facts = row["repository"]
         referrer = lambda s: s if s in PUBLIC_REFERRERS else "其他来源"
         path = lambda s: public_path(s, name)
-        if not full:
-            projects.append(dict(id=original["id"], name=name, clones=counts, views=traffic(row["views"], dates),
-                                 contributors=number(row["contributors"]), packages=packages,
-                                 repository={k: number(facts.get(k)) for k in FACTS} if facts else None,
-                                 referrers=ranked(row["referrers"], "referrer", referrer),
-                                 paths=ranked(row["paths"], "path", path)))
-            continue
-        if counts:
+        if full and counts:
             counts["uniques"] = number(row["clones"].get("uniques"))
-        projects.append(dict(id=original["id"], name=name, clones=counts, views=traffic(row["views"], dates, True),
-                             stars=stars(row.get("stars")), contributors=number(row["contributors"]),
-                             packages=packages, repository=repository(facts),
-                             referrers=ranked_detail(row["referrers"], "referrer", referrer),
-                             paths=ranked_detail(row["paths"], "path", path)))
+        project = dict(id=original["id"], name=name, clones=counts, views=traffic(row["views"], dates, full))
+        if full:
+            project["stars"] = stars(row.get("stars"))
+        public_facts = repository(facts) if full else ({k: number(facts.get(k)) for k in FACTS} if facts else None)
+        project.update(contributors=number(row["contributors"]), packages=packages, repository=public_facts,
+                       referrers=ranked(row["referrers"], "referrer", referrer, full),
+                       paths=ranked(row["paths"], "path", path, full))
+        projects.append(project)
     if clone_rows:
         raise ValueError("Missing repositories")
     public = dict(schema=2 if full else 1, org="HKUDS", updated=clones["updated"], dates=dates, projects=projects)
