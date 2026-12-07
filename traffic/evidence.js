@@ -70,7 +70,7 @@ const TrafficEvidence = (() => {
     if (!verifiedDigest || !edition.dashboardSha256) throw Error('Dashboard unavailable');
     const bytes = await checked(edition.file.replace(/^editions\//,'dashboards/'), edition.dashboardSha256);
     const data = readJson(bytes);
-    if (data.org !== 'HKUDS' || data.schema !== 1 || data.updated !== currentData.updated ||
+    if (data.org !== 'HKUDS' || ![1,2].includes(data.schema) || data.updated !== currentData.updated ||
         data.projects.length !== currentData.projects.length) throw Error('Dashboard edition mismatch');
     dashboardDates = data.dates;
     dashboard = new Map(data.projects.map(p => [p.name,p]));
@@ -93,6 +93,12 @@ const TrafficEvidence = (() => {
   }
   let dashboardDates = [];
   function renderProof() {
+    if (!names[selectedKind]) {
+      byId('get-project-witness').disabled = byId('get-witness').disabled = true;
+      byId('source-state').textContent = 'Star 数据来自 GitHub 公开接口，不签发来源凭证；切换到克隆或访问可查看签名。';
+      byId('project-proof-state').textContent = '';
+      return;
+    }
     const kind = selectedKind, text = names[kind], obs = observations.get(kind);
     const one = byId('get-project-witness'), all = byId('get-witness');
     const proof = obs?.proofs.get(selectedRepo);
@@ -127,7 +133,7 @@ const TrafficEvidence = (() => {
     selectedRepo=name;selectedKind=kind;
     if(byId('verify-panel').hidden||!verifiedDigest)return;
     renderProof();
-    if(observations.has(kind)||loading.has(kind))return;
+    if(!names[kind]||observations.has(kind)||loading.has(kind))return;
     loading.set(kind,fetchWitnesses(kind).then(()=>{
       if(selectedKind===kind)renderProof();
     }).catch(()=>{

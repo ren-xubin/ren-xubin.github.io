@@ -32,4 +32,6 @@ node verify-one.mjs /path/to/HKUDS-source-proofs.json
 
 页面按同一次采集展示克隆、访问、仓库活动与包下载。公开版指标文件在 `dashboards/<date>/<run>/snapshot.json`，其 SHA-256 记录于同版克隆归档的索引项 `dashboardSha256`。网页读取后校验文件摘要。比特币时间戳对应克隆归档。来源网站仅展示已知公开来源，其余合并计数；热门页面按仓库路径类别汇总。
 
+指标文件 schema 2 起另含：克隆与访问的 14 天去重人数、逐日新增 Star（`stars.since` 起逐日，按每个 Star 的加星时间统计；`gap` 标出超出 GitHub 分页上限的缺口，`unlisted` 是不公开账号的 Star 数）、各包的逐日下载 `daily`、每个 Release 的附件下载以及仓库其余公开字段。来源网站和热门页面给出前 10 名，单一条目带去重人数，合并后的条目人数为空。schema 1 的旧指标文件保持原样。
+
 切换到「克隆」或「访问」再点「验证数据」，即可下载该指标的全部签名或所选项目的单独凭证。访问量的签名绑定 GitHub 的 `traffic/views?per=day`，文件保存在 `witness-views/`。两类签名都能用同一个 `verify-one.mjs` 复核。
