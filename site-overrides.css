@@ -124,6 +124,11 @@ h6 {
     font-size: 13px;
 }
 
+.timeline .update-note {
+    color: #828282;
+    font-size: 0.9em;
+}
+
 .earlier-updates {
     margin-top: 20px;
 }
