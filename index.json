@@ -260,8 +260,20 @@
       "updated": "2026-12-15T20:20:11.574Z",
       "projects": 94,
       "dashboardSha256": "28197ff32487e871e56bf1725de08285db3733fad539f6165ec792d34ef4a862",
+      "status": "confirmed",
+      "height": 980379,
+      "block": "00000000000000000000b28e7d287e84704cf81888d4b5e49d1d900122c3d765",
+      "blockTime": "2026-12-16T06:49:49+00:00",
+      "proofSha256": "0c0755e9d6f9bbd4daa58caad7df8788db27526e8d4b0e708d45536ceed572a0"
+    },
+    {
+      "file": "editions/2026-12-16/49795383374-1/snapshot.json",
+      "sha256": "d4275c0a149c3380fb5f36c6a4eb9400d033226f9d1de4e0e4d84f850a45bdd8",
+      "updated": "2026-12-16T12:23:08.798Z",
+      "projects": 94,
+      "dashboardSha256": "d3d201b1e204c2fc1fda4276211a8aed36c2949bd7c7dc95fd28fb75c2a9a634",
       "status": "pending",
-      "proofSha256": "0c35ed3fad83012e2513e1f818b3a50af3da12bc096ba471a8a294d2bfb5cbbe"
+      "proofSha256": "c55bc966df2aa63a7d2bdecd40c411858d81bcfe1ea88a63d49d89f96ebf08b0"
     }
   ]
 }
