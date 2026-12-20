@@ -320,8 +320,11 @@
       "updated": "2026-12-20T06:17:15.603Z",
       "projects": 94,
       "dashboardSha256": "335856729dcb687e93b9bd3f48ddd7dd0e05782afdb08c986669fb0bb20220cb",
-      "status": "pending",
-      "proofSha256": "430a5ad4aae1acb879e28bb53f5c13854196c8bc5f6b23583186ca3967321f22"
+      "status": "confirmed",
+      "height": 980896,
+      "block": "00000000000000000001b10583aac42a3c0f58f5db6ed50b935ed898ba3cba79",
+      "blockTime": "2026-12-20T07:13:47+00:00",
+      "proofSha256": "2e288100d9260a7c7fb55f558cb4555f671e0216ecbee075f5fc632bc3e55210"
     }
   ]
 }
