@@ -361,6 +361,15 @@
       "block": "00000000000000000001b5de86ee668b9dc823a7b276027e63519d1802d0a839",
       "blockTime": "2026-12-23T15:19:56+00:00",
       "proofSha256": "23d7b5f4666bd6d8051116dc8a473a5e57842b18bdb192132a683665de417204"
+    },
+    {
+      "file": "editions/2026-12-24/51535693475-1/snapshot.json",
+      "sha256": "e720be57feb9ff58cb558525982be2cd906835cb713ec9aa7f9d5189933b2e33",
+      "updated": "2026-12-24T07:26:50.197Z",
+      "projects": 94,
+      "dashboardSha256": "b6c5ac966d05e7200175b4c25d10f3e0e939ee2cbe83247a0b72136bbaf9b6a5",
+      "status": "pending",
+      "proofSha256": "a338c614252798a72219124e0d285eb402ab6290cf30c1fbaa63be9cbcfda052"
     }
   ]
 }
